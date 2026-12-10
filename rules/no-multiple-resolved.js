@@ -33,62 +33,50 @@ const {
  */
 
 /**
- * Iterate all previous path segments.
+ * Find one route to the start, visiting each segment at most once.
  * @param {CodePathSegment} segment
- * @returns {Iterable<CodePathSegment[]>}
+ * @returns {CodePathSegment[]}
  */
-function* iterateAllPrevPathSegments(segment) {
-  yield* iterate(segment, [])
-
-  /**
-   * @param {CodePathSegment} segment
-   * @param {CodePathSegment[]} processed
-   */
-  function* iterate(segment, processed) {
-    if (processed.includes(segment)) {
-      return
+function findRouteToStart(segment) {
+  const visited = new Set([segment])
+  const route = []
+  const stack = [segment.prevSegments.values()]
+  while (stack.length > 0) {
+    const { value: prev, done } = stack[stack.length - 1].next()
+    if (done) {
+      stack.pop()
+      route.pop()
+      continue
     }
-    const nextProcessed = [segment, ...processed]
-
-    for (const prev of segment.prevSegments) {
-      if (prev.prevSegments.length === 0) {
-        yield [prev]
-      } else {
-        for (const segments of iterate(prev, nextProcessed)) {
-          yield [prev, ...segments]
-        }
-      }
-    }
+    if (visited.has(prev)) continue
+    visited.add(prev)
+    route.push(prev)
+    if (prev.prevSegments.length === 0) return route
+    stack.push(prev.prevSegments.values())
   }
+  return []
 }
+
 /**
- * Iterate all next path segments.
+ * Check whether an endpoint can be reached without passing through a segment.
+ * Shared branches and cycles only need to be visited once per search.
  * @param {CodePathSegment} segment
- * @returns {Iterable<CodePathSegment[]>}
+ * @param {'prevSegments' | 'nextSegments'} direction
+ * @param {CodePathSegment} excluded
+ * @returns {boolean}
  */
-function* iterateAllNextPathSegments(segment) {
-  yield* iterate(segment, [])
-
-  /**
-   * @param {CodePathSegment} segment
-   * @param {CodePathSegment[]} processed
-   */
-  function* iterate(segment, processed) {
-    if (processed.includes(segment)) {
-      return
-    }
-    const nextProcessed = [segment, ...processed]
-
-    for (const next of segment.nextSegments) {
-      if (next.nextSegments.length === 0) {
-        yield [next]
-      } else {
-        for (const segments of iterate(next, nextProcessed)) {
-          yield [next, ...segments]
-        }
-      }
-    }
+function canReachEndpointWithout(segment, direction, excluded) {
+  const visited = new Set([excluded])
+  const pending = [segment]
+  while (pending.length > 0) {
+    const current = pending.pop()
+    if (visited.has(current)) continue
+    visited.add(current)
+    const adjacent = current[direction]
+    if (adjacent.length === 0) return true
+    pending.push(...adjacent)
   }
+  return false
 }
 
 /**
@@ -97,33 +85,14 @@ function* iterateAllNextPathSegments(segment) {
  * @returns {CodePathSegment | null}
  */
 function findSameRoutePathSegment(segment) {
-  /** @type {Set<CodePathSegment>} */
-  const routeSegments = new Set()
-  for (const route of iterateAllPrevPathSegments(segment)) {
-    if (routeSegments.size === 0) {
-      // First
-      for (const seg of route) {
-        routeSegments.add(seg)
-      }
-      continue
-    }
-    for (const seg of routeSegments) {
-      if (!route.includes(seg)) {
-        routeSegments.delete(seg)
-      }
-    }
-  }
-
-  for (const routeSegment of routeSegments) {
-    let hasUnreached = false
-    for (const segments of iterateAllNextPathSegments(routeSegment)) {
-      if (!segments.includes(segment)) {
-        // It has a route that does not reach the given path.
-        hasUnreached = true
-        break
-      }
-    }
-    if (!hasUnreached) {
+  // Any segment shared by all previous routes must be on this first route.
+  // Test each candidate with reachability searches instead of enumerating the
+  // exponentially many routes through a graph with successive branches.
+  for (const routeSegment of findRouteToStart(segment)) {
+    if (
+      !canReachEndpointWithout(segment, 'prevSegments', routeSegment) &&
+      !canReachEndpointWithout(routeSegment, 'nextSegments', segment)
+    ) {
       return routeSegment
     }
   }
