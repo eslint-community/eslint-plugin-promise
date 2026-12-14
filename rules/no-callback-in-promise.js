@@ -5,7 +5,9 @@
 
 'use strict'
 
-const { getAncestors } = require('./lib/eslint-compat')
+const { findVariable } = require('@eslint-community/eslint-utils')
+
+const { getAncestors, getScope } = require('./lib/eslint-compat')
 const getDocsUrl = require('./lib/get-docs-url')
 const hasPromiseCallback = require('./lib/has-promise-callback')
 const isInsidePromise = require('./lib/is-inside-promise')
@@ -67,7 +69,8 @@ module.exports = {
       CallExpression(node) {
         const options = context.options[0] || {}
         const exceptions = options.exceptions || []
-        if (!isCallback(node, exceptions)) {
+        const isCallbackCall = isCallback(node, exceptions)
+        if (!isCallbackCall) {
           const name = node.arguments?.[0]?.name
           if (hasPromiseCallback(node)) {
             const callingName = node.callee.name || node.callee.property?.name
@@ -94,10 +97,26 @@ module.exports = {
         }
 
         const ancestors = getAncestors(context, node)
+        const promiseIndex = ancestors.findLastIndex(isInsidePromise)
         if (
-          ancestors.some(isInsidePromise) &&
+          promiseIndex !== -1 &&
           (timeoutsErr || !ancestors.some(isInsideTimeout))
         ) {
+          const variable =
+            isCallbackCall && findVariable(getScope(context, node), node.callee)
+          if (
+            variable &&
+            variable.defs.some(
+              (definition) =>
+                definition.type === 'Parameter' &&
+                ancestors.indexOf(definition.node) >= promiseIndex,
+            ) &&
+            variable.references.every(
+              (reference) => !reference.isWrite() || reference.init,
+            )
+          ) {
+            return
+          }
           context.report({
             node,
             messageId: 'callback',

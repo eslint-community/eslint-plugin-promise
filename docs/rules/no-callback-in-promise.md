@@ -31,6 +31,21 @@ Callback got called with: null data
 Callback got called with: My error null
 ```
 
+Callback parameters introduced by a promise handler or a nested function are
+allowed. For example, a promisification callback is local to that function:
+
+```js
+Promise.resolve().then(() =>
+  Bluebird.fromCallback((callback) => {
+    callback()
+  }),
+)
+```
+
+Callbacks captured from an outer scope, passed directly to `then()` or
+`catch()`, or reassigned inside the function are still checked. A callback
+captured by a nested promise handler is also checked against that inner handler.
+
 ## Options
 
 ### `timeoutsErr`
