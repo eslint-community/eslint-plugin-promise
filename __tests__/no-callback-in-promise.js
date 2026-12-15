@@ -12,6 +12,24 @@ const errorMessage = 'Avoid calling back inside of a promise.'
 
 ruleTester.run('no-callback-in-promise', rule, {
   valid: [
+    // Promisification callbacks (#166) belong to the nested function.
+    'Promise.resolve().then(() => Bluebird.fromCallback(callback => callback()))',
+    'p.catch(() => fromCallback(function (cb) { cb() }))',
+    'function run(callback) { return p.then(() => fromCallback(callback => callback())) }',
+    'p.then(() => fromCallback(function named(done) { done() }))',
+    'p.then(() => fromCallback(callback => { function finish() { callback() } finish() }))',
+    'p.then(() => fromCallback(({callback}) => callback()))',
+    'p.then(() => fromCallback((callback = noop) => callback()))',
+    'p.then(() => fromCallback(function (callback = noop) { callback() }))',
+    'p.then(() => fromCallback(function ({callback = noop}) { callback() }))',
+    'p.then(() => fromCallback(function ({callback} = source) { callback() }))',
+    'p.then(() => fromCallback(function (callback) { var callback; callback() }))',
+    'p.then(callback => callback())',
+    {
+      code: 'p.then(() => fromCallback(callback => callback()))',
+      options: [{ timeoutsErr: true }],
+    },
+
     'function thing(cb) { cb() }',
     'doSomething(function(err) { cb(err) })',
     'function thing(callback) { callback() }',
@@ -58,6 +76,61 @@ ruleTester.run('no-callback-in-promise', rule, {
   ],
 
   invalid: [
+    // Keep warning when the callback comes from outside the current handler.
+    {
+      code: 'function run(callback) { return p.then(() => fromCallback(done => callback())) }',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(callback => nested.then(() => callback())))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(callback => nested.then(() => callback()))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => { const cb = outerCallback; cb() })',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(callback => { callback = outerCallback; callback() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(function (callback) { var callback = outerCallback; callback() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.catch(() => fromCallback(function (cb) { var cb = outerCallback; cb() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(function (callback) { var callback = outerCallback; callback() })',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(function (callback = noop) { var callback = outerCallback; callback() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(function (callback) { var { callback } = source; callback() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(function (callback) { for (var callback of callbacks) callback() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(callback => nested.then(callback)))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(callback => setTimeout(callback)))',
+      options: [{ timeoutsErr: true }],
+      errors: [{ message: errorMessage }],
+    },
+
     {
       code: 'a.then(cb)',
       errors: [{ message: errorMessage, column: 8 }],
