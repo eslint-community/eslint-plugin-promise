@@ -112,7 +112,14 @@ module.exports = {
                 ancestors.indexOf(definition.node) >= promiseIndex,
             ) &&
             variable.references.every(
-              (reference) => !reference.isWrite() || reference.init,
+              (reference) =>
+                !reference.isWrite() ||
+                (reference.init &&
+                  variable.defs.some(
+                    (definition) =>
+                      definition.type === 'Parameter' &&
+                      definition.name === reference.identifier,
+                  )),
             )
           ) {
             return

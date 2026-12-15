@@ -20,6 +20,10 @@ ruleTester.run('no-callback-in-promise', rule, {
     'p.then(() => fromCallback(callback => { function finish() { callback() } finish() }))',
     'p.then(() => fromCallback(({callback}) => callback()))',
     'p.then(() => fromCallback((callback = noop) => callback()))',
+    'p.then(() => fromCallback(function (callback = noop) { callback() }))',
+    'p.then(() => fromCallback(function ({callback = noop}) { callback() }))',
+    'p.then(() => fromCallback(function ({callback} = source) { callback() }))',
+    'p.then(() => fromCallback(function (callback) { var callback; callback() }))',
     'p.then(callback => callback())',
     {
       code: 'p.then(() => fromCallback(callback => callback()))',
@@ -91,6 +95,30 @@ ruleTester.run('no-callback-in-promise', rule, {
     },
     {
       code: 'p.then(() => fromCallback(callback => { callback = outerCallback; callback() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(function (callback) { var callback = outerCallback; callback() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.catch(() => fromCallback(function (cb) { var cb = outerCallback; cb() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(function (callback) { var callback = outerCallback; callback() })',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(function (callback = noop) { var callback = outerCallback; callback() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(function (callback) { var { callback } = source; callback() }))',
+      errors: [{ message: errorMessage }],
+    },
+    {
+      code: 'p.then(() => fromCallback(function (callback) { for (var callback of callbacks) callback() }))',
       errors: [{ message: errorMessage }],
     },
     {
