@@ -82,7 +82,7 @@ module.exports = {
         expression.type === 'CallExpression' &&
         expression.callee.type === 'MemberExpression' &&
         expression.callee.property.name === 'finally' &&
-        isPromise(expression.callee.object) &&
+        isPromise(expression.callee.object, true) &&
         isAllowedPromiseTermination(expression.callee.object)
       ) {
         return true

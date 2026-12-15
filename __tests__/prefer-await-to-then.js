@@ -39,6 +39,13 @@ ruleTester.run('prefer-await-to-then', rule, {
         doSomething.then(abc);
       }
     }`,
+    `class Foo extends Bar {
+      run () {
+        super.then();
+        super.catch();
+        super.finally();
+      }
+    }`,
   ],
 
   invalid: [

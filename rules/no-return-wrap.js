@@ -32,7 +32,9 @@ function isInPromise(context, node) {
   ) {
     functionNode = functionNode.parent.parent
   }
-  return functionNode && functionNode.parent && isPromise(functionNode.parent)
+  return (
+    functionNode && functionNode.parent && isPromise(functionNode.parent, true)
+  )
 }
 
 module.exports = {

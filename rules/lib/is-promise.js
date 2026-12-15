@@ -6,24 +6,27 @@
 
 const PROMISE_STATICS = require('./promise-statics')
 
-function isPromise(expression) {
+function isPromise(expression, allowSuper = false) {
   return (
     // hello.then()
     (expression.type === 'CallExpression' &&
       expression.callee.type === 'MemberExpression' &&
+      (allowSuper || expression.callee.object.type !== 'Super') &&
       expression.callee.property.name === 'then') ||
     // hello.catch()
     (expression.type === 'CallExpression' &&
       expression.callee.type === 'MemberExpression' &&
+      (allowSuper || expression.callee.object.type !== 'Super') &&
       expression.callee.property.name === 'catch') ||
     // hello.finally()
     (expression.type === 'CallExpression' &&
       expression.callee.type === 'MemberExpression' &&
+      (allowSuper || expression.callee.object.type !== 'Super') &&
       expression.callee.property.name === 'finally') ||
     // somePromise.ANYTHING()
     (expression.type === 'CallExpression' &&
       expression.callee.type === 'MemberExpression' &&
-      isPromise(expression.callee.object)) ||
+      isPromise(expression.callee.object, true)) ||
     // Promise.STATIC_METHOD()
     (expression.type === 'CallExpression' &&
       expression.callee.type === 'MemberExpression' &&

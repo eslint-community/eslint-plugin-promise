@@ -154,6 +154,13 @@ ruleTester.run('catch-or-return', rule, {
       options: [{ terminationMethod: ['catch', 'finally'] }],
     },
 
+    // super calls
+    'class A extends B { method() { super.then(f) } }',
+    {
+      code: 'class A extends B { method() { super.catch(f).finally(g) } }',
+      options: [{ allowFinally: true }],
+    },
+
     // for coverage
     'nonPromiseExpressionStatement();',
   ],
@@ -262,6 +269,10 @@ ruleTester.run('catch-or-return', rule, {
     // assume somePromise.ANYTHING() is a new promise
     {
       code: 'frank().catch(go).someOtherMethod()',
+      errors: [{ message: catchMessage }],
+    },
+    {
+      code: 'class A extends B { method() { super.then(f).tap(g) } }',
       errors: [{ message: catchMessage }],
     },
 

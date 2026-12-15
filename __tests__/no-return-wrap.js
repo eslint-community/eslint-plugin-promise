@@ -232,5 +232,11 @@ ruleTester.run('no-return-wrap', rule, {
       code: 'doThing().then(() => Promise.reject(4))',
       errors: [{ message: rejectMessage }],
     },
+
+    // super calls are still promise callbacks
+    {
+      code: 'class A extends B { method() { super.then(() => Promise.resolve(1)) } }',
+      errors: [{ message: resolveMessage }],
+    },
   ],
 })
