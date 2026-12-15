@@ -11,14 +11,17 @@ function isPromise(expression) {
     // hello.then()
     (expression.type === 'CallExpression' &&
       expression.callee.type === 'MemberExpression' &&
+      expression.callee.object.type !== 'Super' &&
       expression.callee.property.name === 'then') ||
     // hello.catch()
     (expression.type === 'CallExpression' &&
       expression.callee.type === 'MemberExpression' &&
+      expression.callee.object.type !== 'Super' &&
       expression.callee.property.name === 'catch') ||
     // hello.finally()
     (expression.type === 'CallExpression' &&
       expression.callee.type === 'MemberExpression' &&
+      expression.callee.object.type !== 'Super' &&
       expression.callee.property.name === 'finally') ||
     // somePromise.ANYTHING()
     (expression.type === 'CallExpression' &&

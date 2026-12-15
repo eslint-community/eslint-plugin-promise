@@ -43,6 +43,11 @@ ruleTester.run('valid-params', rule, {
     'Promise.any(iterable)',
     'Promise.any([one, two, three])',
 
+    // valid super calls
+    'class A extends B { method() { super.then(1, 2) } }',
+    'class A extends B { method() { super.catch(1, 2) } }',
+    'class A extends B { method() { super.finally() } }',
+
     // valid Promise.then()
     'somePromise().then(success)',
     'somePromise().then(success, failure)',

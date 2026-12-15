@@ -64,6 +64,7 @@ module.exports = {
     return {
       'CallExpression > MemberExpression.callee'(node) {
         if (
+          node.object.type === 'Super' ||
           isTopLevelScoped(node) ||
           (!strict && isInsideYieldOrAwait(node)) ||
           (!strict && isInsideConstructor(node)) ||
