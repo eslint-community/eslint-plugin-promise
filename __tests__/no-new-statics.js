@@ -28,6 +28,11 @@ ruleTester.run('no-new-statics', rule, {
       errors: [{ message: "Avoid calling 'new' on 'Promise.resolve()'" }],
     },
     {
+      code: 'foo()\nnew(Promise).resolve(1)',
+      output: null,
+      errors: [{ message: "Avoid calling 'new' on 'Promise.resolve()'" }],
+    },
+    {
       code: 'var result = new/* keep */Promise.resolve(1)',
       output: null,
       errors: [{ message: "Avoid calling 'new' on 'Promise.resolve()'" }],

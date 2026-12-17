@@ -36,7 +36,8 @@ module.exports = {
                 includeComments: true,
               })
               // Avoid moving comments or exposing a leading parenthesis.
-              if (next.range[0] !== node.callee.range[0]) return null
+              if (next.value === '(' || next.range[0] !== node.callee.range[0])
+                return null
 
               const removeNew = fixer.removeRange([
                 keyword.range[0],
