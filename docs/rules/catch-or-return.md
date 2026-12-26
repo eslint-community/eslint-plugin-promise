@@ -5,32 +5,35 @@
 
 <!-- end auto-generated rule header -->
 
-Ensure that each time a `then()` is applied to a promise, a `catch()` is applied
-as well. Exceptions are made if you are returning that promise.
+## Rule Details
 
-#### Valid
+By default, end a promise chain with `catch()` or return it so the caller can
+handle the rejection.
+
+The rule reports this chain because the function discards the promise.
 
 ```js
-myPromise.then(doSomething).catch(errors)
-myPromise.then(doSomething).then(doSomethingElse).catch(errors)
-function doSomethingElse() {
-  return myPromise.then(doSomething)
+function loadData() {
+  myPromise.then(doSomething)
 }
 ```
 
-#### Invalid
+Both functions below satisfy the rule. The first returns the promise and the
+second handles rejection locally.
 
 ```js
-myPromise.then(doSomething)
-myPromise.then(doSomething, catchErrors) // catch() may be a little better
-function doSomethingElse() {
+function loadData() {
   return myPromise.then(doSomething)
+}
+
+function loadDataAndHandleErrors() {
+  myPromise.then(doSomething).catch(handleErrors)
 }
 ```
 
-#### Options
+## Options
 
-##### `allowThen`
+### `allowThen`
 
 The second argument to `then()` can also be used to handle a promise rejection,
 but it won't catch any errors from the first argument callback. Because of this,
@@ -55,7 +58,7 @@ myPromise.then(null, handleErrors)
 myPromise.then(doSomething).catch(handleErrors)
 ```
 
-##### `allowThenStrict`
+### `allowThenStrict`
 
 `allowThenStrict` is similar to `allowThen` but it only permits `then` when the
 fulfillment handler is `null`. This option ensures that the final rejected
@@ -83,14 +86,34 @@ Examples of **incorrect** code for the `{ allowThenStrict: true }` option:
 myPromise.then(doSomething, handleErrors)
 ```
 
-##### `allowFinally`
+### `allowFinally`
 
-You can pass an `{ allowFinally: true }` as an option to this rule to allow for
-`.finally(fn)` to be used after `catch()` at the end of the promise chain. This
-is different from adding `'finally'` as a `terminationMethod` because it will
-still require the Promise chain to be "caught" beforehand.
+Set `allowFinally` to `true` to allow cleanup after a chain that already
+satisfies the rule. The following entry goes in the `rules` section of your
+ESLint configuration.
 
-##### `terminationMethod`
+```json
+{
+  "promise/catch-or-return": ["error", { "allowFinally": true }]
+}
+```
+
+The rule still reports this chain because it has no rejection handler.
+
+```js
+myPromise.then(doSomething).finally(cleanUp)
+```
+
+This chain passes because `catch()` handles rejection before cleanup.
+
+```js
+myPromise.then(doSomething).catch(handleErrors).finally(cleanUp)
+```
+
+Adding `'finally'` to `terminationMethod` allows both examples. A `finally()`
+callback runs on either outcome and does not handle a rejection by itself.
+
+### `terminationMethod`
 
 You can pass a `{ terminationMethod: 'done' }` as an option to this rule to
 require `done()` instead of `catch()` at the end of the promise chain. This is
