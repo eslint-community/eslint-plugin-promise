@@ -1,5 +1,6 @@
 'use strict'
 
+const { getAncestors } = require('./lib/eslint-compat')
 const getDocsUrl = require('./lib/get-docs-url')
 const isPromise = require('./lib/is-promise')
 
@@ -16,34 +17,37 @@ module.exports = {
     },
   },
   create(context) {
+    const reportedCallbacks = new WeakSet()
+
     return {
-      CallExpression(node) {
-        if (isPromise(node)) {
-          if (
-            node.callee &&
-            node.callee.property &&
-            node.callee.property.name === 'finally'
-          ) {
-            // istanbul ignore else -- passing `isPromise` means should have a body
-            if (
-              node.arguments &&
-              node.arguments[0] &&
-              node.arguments[0].body &&
-              node.arguments[0].body.body
-            ) {
-              if (
-                node.arguments[0].body.body.some((statement) => {
-                  return statement.type === 'ReturnStatement'
-                })
-              ) {
-                context.report({
-                  node: node.callee.property,
-                  messageId: 'avoidReturnInFinally',
-                })
-              }
-            }
-          }
+      ':function ReturnStatement'(node) {
+        // Only the nearest function owns this return, even inside nested blocks.
+        const callback = getAncestors(context, node)
+          .reverse()
+          .find((ancestor) =>
+            [
+              'ArrowFunctionExpression',
+              'FunctionExpression',
+              'FunctionDeclaration',
+            ].includes(ancestor.type),
+          )
+        const call = callback.parent
+
+        if (
+          call.type !== 'CallExpression' ||
+          call.arguments[0] !== callback ||
+          !isPromise(call) ||
+          call.callee.property.name !== 'finally' ||
+          reportedCallbacks.has(callback)
+        ) {
+          return
         }
+
+        reportedCallbacks.add(callback)
+        context.report({
+          node: call.callee.property,
+          messageId: 'avoidReturnInFinally',
+        })
       },
     }
   },
